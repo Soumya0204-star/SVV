@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Docker Triage Dashboard</title>
+  <style>
+    :root {
+      --bg-1: #f7f3ec;
+      --bg-2: #e6ecf8;
+      --ink: #1f2530;
+      --muted: #5f6b7a;
+      --panel: #ffffff;
+      --line: #d8dee8;
+      --critical: #c0392b;
+      --warning: #d97706;
+      --healthy: #157f3b;
+      --info: #0f4c81;
+      --shadow: 0 14px 28px rgba(18, 34, 52, 0.11);
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
+      background:
+        radial-gradient(circle at 8% 10%, rgba(217, 119, 6, 0.16), transparent 24%),
+        radial-gradient(circle at 93% 5%, rgba(15, 76, 129, 0.15), transparent 28%),
+        linear-gradient(145deg, var(--bg-1), var(--bg-2));
+      min-height: 100vh;
+    }
+
+    .layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .hero {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      animation: rise 0.45s ease-out;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+    }
+
+    .headline {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .headline h1 {
+      margin-bottom: 2px;
+      letter-spacing: 0.2px;
+    }
+
+    .sub {
+      color: var(--muted);
+      margin: 6px 0 0;
+      font-size: 0.96rem;
+    }
+
+    .live-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .control-inline input {
+      width: 74px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #f9fbff;
+      color: var(--info);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+      background: var(--healthy);
+      box-shadow: 0 0 0 5px rgba(21, 127, 59, 0.15);
+      animation: pulse 1.3s ease-in-out infinite;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      border-radius: 10px;
+      padding: 8px 11px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #f7fafc;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .tile {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(18, 34, 52, 0.06);
+      animation: rise 0.4s ease-out;
+    }
+
+    .tile h3 {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .metric-value {
+      margin-top: 8px;
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: 1.2fr 1fr;
+      margin-top: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+      animation: rise 0.5s ease-out;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-title p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .badge {
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      border: 1px solid transparent;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-bad {
+      color: var(--critical);
+      background: #fdeceb;
+      border-color: #f8ccc7;
+    }
+
+    .status-warn {
+      color: var(--warning);
+      background: #fff4e5;
+      border-color: #f8ddb4;
+    }
+
+    .status-ok {
+      color: var(--healthy);
+      background: #eaf7ef;
+      border-color: #c8e8d4;
+    }
+
+    .confidence {
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: #edf2f7;
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .confidence > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #dc2626);
+    }
+
+    .classification {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fdfdfd;
+    }
+
+    .classification h3 {
+      margin-bottom: 6px;
+    }
+
+    .error-feed {
+      display: grid;
+      gap: 8px;
+    }
+
+    .error-item {
+      border-left: 5px solid var(--critical);
+      background: #fff6f5;
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid #f5d2cf;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .empty {
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.92rem;
+      background: #fafcff;
+    }
+
+    footer {
+      margin: 16px 2px 10px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.12);
+      }
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .layout {
+        padding: 12px;
+      }
+
+      .hero,
+      .panel,
+      .tile {
+        border-radius: 12px;
+      }
+
+      .metric-value {
+        font-size: 1.45rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <section class="hero">
+      <div class="headline">
+        <div>
+          <h1>Live Docker Failure Triage</h1>
+          <p class="sub">
+            Project: <strong id="project-name">{{ report.metadata.get("project", "Unknown") }}</strong>
+            | Compose file: <span id="compose-file">{{ report.metadata.get("compose_file", "unknown") }}</span>
+          </p>
+          <p class="sub">Last report timestamp: <strong id="report-timestamp">{{ report.timestamp }}</strong></p>
+        </div>
+        <div class="live-controls">
+          <span class="pill"><span class="dot" id="live-dot"></span><span id="live-state">Live refresh every 5s</span></span>
+          <label class="control-inline" for="interval-input">Poll(s)
+            <input id="interval-input" type="number" min="1" step="1" value="5" />
+          </label>
+          <span class="control-inline" id="stale-indicator">Fresh</span>
+          <button id="pause-btn" type="button">Pause</button>
+          <button id="refresh-btn" type="button">Refresh now</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <article class="tile">
+          <h3>Total Containers</h3>
+          <div class="metric-value" id="metric-total">{{ report.summary.total_containers }}</div>
+        </article>
+        <article class="tile">
+          <h3>Failed Containers</h3>
+          <div class="metric-value" id="metric-failed">{{ report.summary.failed_containers }}</div>
+        </article>
+        <article class="tile">
+          <h3>Primary Issue</h3>
+          <div class="metric-value" id="metric-issue">{{ report.summary.primary_issue }}</div>
+        </article>
+        <article class="tile">
+          <h3>Fix Priority</h3>
+          <div class="metric-value" id="metric-priority">{{ report.summary.fix_priority }}</div>
+        </article>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="section-title">
+          <h2>Container Health</h2>
+          <p id="container-count-label">{{ report.containers|length }} tracked</p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Exit</th>
+              <th>Restarts</th>
+              <th>CPU %</th>
+              <th>Memory</th>
+            </tr>
+          </thead>
+          <tbody id="containers-body"></tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <div class="section-title">
+          <h2>Live Error Feed</h2>
+          <p>Collector and evidence signals</p>
+        </div>
+        <div class="error-feed" id="error-feed"></div>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:14px;">
+      <div class="section-title">
+        <h2>Classifications</h2>
+        <p id="classification-count-label">{{ report.classifications|length }} matched patterns</p>
+      </div>
+      <div id="classification-list"></div>
+    </section>
+
+    <section class="panel" style="margin-top:14px;">
+      <h2>Recommendations</h2>
+      <ol id="recommendation-list"></ol>
+    </section>
+
+    <footer>
+      Data source for live refresh: <strong>{{ live_json_path }}</strong>
+    </footer>
+  </div>
+
+  <script>
+    const initialReport = {{ report_json | safe }};
+    const defaultJsonPath = "{{ live_json_path }}";
+
+    const state = {
+      report: initialReport,
+      paused: false,
+      pollMs: 5000,
+      timer: null,
+      lastTimestamp: initialReport.timestamp,
+      lastSuccessEpochMs: Date.now(),
+    };
+
+    const elements = {
+      projectName: document.getElementById("project-name"),
+      composeFile: document.getElementById("compose-file"),
+      reportTimestamp: document.getElementById("report-timestamp"),
+      metricTotal: document.getElementById("metric-total"),
+      metricFailed: document.getElementById("metric-failed"),
+      metricIssue: document.getElementById("metric-issue"),
+      metricPriority: document.getElementById("metric-priority"),
+      containersBody: document.getElementById("containers-body"),
+      containerCountLabel: document.getElementById("container-count-label"),
+      errorFeed: document.getElementById("error-feed"),
+      classificationList: document.getElementById("classification-list"),
+      classificationCountLabel: document.getElementById("classification-count-label"),
+      recommendationList: document.getElementById("recommendation-list"),
+      pauseBtn: document.getElementById("pause-btn"),
+      refreshBtn: document.getElementById("refresh-btn"),
+      intervalInput: document.getElementById("interval-input"),
+      staleIndicator: document.getElementById("stale-indicator"),
+      liveState: document.getElementById("live-state"),
+      liveDot: document.getElementById("live-dot"),
+    };
+
+    function intervalSeconds() {
+      return Math.max(1, Math.floor(state.pollMs / 1000));
+    }
+
+    function updateLiveLabel(messagePrefix = "Live refresh every") {
+      elements.liveState.textContent = `${messagePrefix} ${intervalSeconds()}s`;
+    }
+
+    function asText(value, fallback = "-") {
+      return value === undefined || value === null || value === "" ? fallback : String(value);
+    }
+
+    function statusClass(status, exitCode) {
+      const normalized = (status || "").toLowerCase();
+      if (exitCode !== 0 || normalized.includes("dead") || normalized.includes("exited")) {
+        return "status-bad";
+      }
+      if (normalized.includes("restarting")) {
+        return "status-warn";
+      }
+      return "status-ok";
+    }
+
+    function confidencePercent(value) {
+      const numeric = Number(value || 0);
+      if (Number.isNaN(numeric)) {
+        return 0;
+      }
+      return Math.max(0, Math.min(100, Math.round(numeric * 100)));
+    }
+
+    function renderContainers(report) {
+      const rows = report.containers || [];
+      elements.containerCountLabel.textContent = `${rows.length} tracked`;
+      if (!rows.length) {
+        elements.containersBody.innerHTML = '<tr><td colspan="6"><div class="empty">No containers discovered.</div></td></tr>';
+        return;
+      }
+
+      elements.containersBody.innerHTML = rows.map((item) => {
+        const cls = statusClass(item.status, Number(item.exit_code));
+        const memory = item.memory_usage
+          ? `${item.memory_usage}${item.memory_percent !== null && item.memory_percent !== undefined ? ` (${item.memory_percent}%)` : ""}`
+          : "-";
+
+        return `
+          <tr>
+            <td>${asText(item.name)}</td>
+            <td><span class="badge ${cls}">${asText(item.status)}</span></td>
+            <td>${asText(item.exit_code)}</td>
+            <td>${asText(item.restart_count, "0")}</td>
+            <td>${asText(item.cpu_percent)}</td>
+            <td>${asText(memory)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderClassifications(report) {
+      const items = report.classifications || [];
+      elements.classificationCountLabel.textContent = `${items.length} matched patterns`;
+
+      if (!items.length) {
+        elements.classificationList.innerHTML = '<div class="empty">No failure patterns detected in this scan.</div>';
+        return;
+      }
+
+      elements.classificationList.innerHTML = items.map((item) => {
+        const confidence = confidencePercent(item.confidence);
+        const affected = item.affected_containers && item.affected_containers.length
+          ? item.affected_containers.join(", ")
+          : "None";
+        const evidence = item.evidence && item.evidence.length
+          ? item.evidence.map((line) => `<div class="error-item">${line}</div>`).join("")
+          : '<div class="empty">No direct evidence lines available.</div>';
+
+        return `
+          <article class="classification">
+            <h3>${asText(item.category)}</h3>
+            <div>Confidence: <strong>${confidence}%</strong></div>
+            <div class="confidence"><span style="width:${confidence}%"></span></div>
+            <p><strong>Affected containers:</strong> ${affected}</p>
+            ${evidence}
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderRecommendations(report) {
+      const items = report.recommendations || [];
+      if (!items.length) {
+        elements.recommendationList.innerHTML = '<div class="empty">No recommendations generated.</div>';
+        return;
+      }
+
+      elements.recommendationList.innerHTML = items.map((entry) => `<li>${entry}</li>`).join("");
+    }
+
+    function renderErrorFeed(report) {
+      const collectorErrors = (report.metadata && report.metadata.collector_errors) || [];
+      const evidenceSignals = (report.classifications || []).flatMap((item) => (item.evidence || []).slice(0, 2));
+      const merged = [...collectorErrors, ...evidenceSignals].slice(0, 20);
+
+      if (!merged.length) {
+        elements.errorFeed.innerHTML = '<div class="empty">No active bug or error signals detected.</div>';
+        return;
+      }
+
+      elements.errorFeed.innerHTML = merged.map((line) => `<div class="error-item">${line}</div>`).join("");
+    }
+
+    function renderSummary(report) {
+      const summary = report.summary || {};
+      const metadata = report.metadata || {};
+      elements.metricTotal.textContent = asText(summary.total_containers, "0");
+      elements.metricFailed.textContent = asText(summary.failed_containers, "0");
+      elements.metricIssue.textContent = asText(summary.primary_issue, "unknown");
+      elements.metricPriority.textContent = asText(summary.fix_priority, "unknown");
+      elements.projectName.textContent = asText(metadata.project, "Unknown");
+      elements.composeFile.textContent = asText(metadata.compose_file, "unknown");
+      elements.reportTimestamp.textContent = asText(report.timestamp, "unknown");
+    }
+
+    function renderAll(report) {
+      renderSummary(report);
+      renderContainers(report);
+      renderClassifications(report);
+      renderRecommendations(report);
+      renderErrorFeed(report);
+    }
+
+    async function fetchLatestReport() {
+      const response = await fetch(`${defaultJsonPath}?t=${Date.now()}`, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return response.json();
+    }
+
+    async function refreshReport() {
+      if (state.paused) {
+        return;
+      }
+
+      try {
+        const latest = await fetchLatestReport();
+        if (latest && latest.timestamp && latest.timestamp !== state.lastTimestamp) {
+          state.report = latest;
+          state.lastTimestamp = latest.timestamp;
+          renderAll(state.report);
+        }
+        state.lastSuccessEpochMs = Date.now();
+        updateLiveLabel();
+        elements.liveDot.style.background = "var(--healthy)";
+      } catch (error) {
+        elements.liveState.textContent = "Live source unavailable";
+        elements.liveDot.style.background = "var(--warning)";
+      }
+
+      updateStaleIndicator();
+    }
+
+    function updateStaleIndicator() {
+      const elapsedSec = Math.floor((Date.now() - state.lastSuccessEpochMs) / 1000);
+      const staleThreshold = intervalSeconds() * 3;
+      if (elapsedSec > staleThreshold) {
+        elements.staleIndicator.textContent = `Stale (${elapsedSec}s)`;
+        elements.staleIndicator.style.color = "var(--critical)";
+        return;
+      }
+
+      elements.staleIndicator.textContent = `Fresh (${elapsedSec}s ago)`;
+      elements.staleIndicator.style.color = "var(--healthy)";
+    }
+
+    function togglePause() {
+      state.paused = !state.paused;
+      elements.pauseBtn.textContent = state.paused ? "Resume" : "Pause";
+      elements.liveState.textContent = state.paused ? "Live refresh paused" : `Live refresh every ${intervalSeconds()}s`;
+      elements.liveDot.style.animationPlayState = state.paused ? "paused" : "running";
+    }
+
+    function restartPolling() {
+      if (state.timer) {
+        clearInterval(state.timer);
+      }
+      state.timer = setInterval(refreshReport, state.pollMs);
+      updateLiveLabel();
+    }
+
+    function startPolling() {
+      restartPolling();
+    }
+
+    elements.pauseBtn.addEventListener("click", togglePause);
+    elements.refreshBtn.addEventListener("click", async () => {
+      state.paused = false;
+      elements.pauseBtn.textContent = "Pause";
+      await refreshReport();
+    });
+    elements.intervalInput.addEventListener("change", () => {
+      const parsed = Number(elements.intervalInput.value);
+      if (Number.isNaN(parsed) || parsed < 1) {
+        elements.intervalInput.value = String(intervalSeconds());
+        return;
+      }
+      state.pollMs = Math.floor(parsed) * 1000;
+      restartPolling();
+      updateStaleIndicator();
+    });
+
+    renderAll(state.report);
+    updateStaleIndicator();
+    startPolling();
+  </script>
+</body>
+</html>

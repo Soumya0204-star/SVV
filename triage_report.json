@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-03-29T13:32:19.097696+00:00",
+  "containers": [
+    {
+      "name": "test-fail",
+      "status": "exited",
+      "exit_code": 1,
+      "restart_count": 0,
+      "cpu_percent": null,
+      "memory_usage": "0.00 B",
+      "memory_percent": null
+    },
+    {
+      "name": "svv-dev",
+      "status": "running",
+      "exit_code": 0,
+      "restart_count": 0,
+      "cpu_percent": 0.09,
+      "memory_usage": "15.43 MiB",
+      "memory_percent": 0.43
+    }
+  ],
+  "classifications": [],
+  "recommendations": [],
+  "summary": {
+    "total_containers": 2,
+    "failed_containers": 1,
+    "primary_issue": "unknown",
+    "fix_priority": "medium"
+  },
+  "metadata": {
+    "project": "SVV",
+    "compose_file": "C:\\Users\\asus\\OneDrive\\Desktop\\SVV\\compose.yaml",
+    "collector_errors": [],
+    "sanitized_environment": {
+      "PATH": "c:\\Users\\asus\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\debugCommand;c:\\Users\\asus\\AppData\\Roaming\\Code\\User\\globalStorage\\github.copilot-chat\\copilotCli;C:\\Users\\asus\\AppData\\Local\\Programs\\Microsoft VS Code;C:\\Program Files\\Common Files\\Oracle\\Java\\javapath;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\MinGW\\bin;C:\\Program Files\\Java\\jdk-17\\bin;C:\\Program Files\\MySQL\\MySQL Server 5.5\\bin;C:\\Program Files\\Git\\cmd;C:\\Program Files\\nodejs\\;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Users\\asus\\Downloads\\Scripts\\;C:\\Users\\asus\\Downloads\\;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python314\\Scripts\\;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python314\\;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python313\\Scripts\\;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python313\\;C:\\Users\\asus\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\asus\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python313;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python313\\Scripts;C:\\Users\\asus\\AppData\\Roaming\\npm;C:\\ProgramData\\asus\\GitHubDesktop\\bin;C:\\ProgramData\\ASUS\\GitHubDesktop\\bin;C:\\Users\\asus\\Downloads\\cursor\\resources\\app\\bin;C:\\Program Files\\JetBrains\\IntelliJ IDEA 2025.3.3\\bin;c:\\Users\\asus\\.vscode\\extensions\\ms-python.debugpy-2025.18.0-win32-x64\\bundled\\scripts\\noConfigScripts"
+    },
+    "docker_available": true
+  }
+}

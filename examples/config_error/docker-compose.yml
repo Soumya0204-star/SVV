@@ -1,0 +1,9 @@
+version: '3.8'
+
+services:
+  web:
+    image: nginx:alpine
+    environment:
+      API_KEY: ${REQUIRED_API_KEY}
+    ports:
+      - "8080:80"

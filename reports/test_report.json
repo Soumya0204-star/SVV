@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-03-27T07:15:30.249176+00:00",
+  "containers": [],
+  "classifications": [
+    {
+      "category": "configuration_error",
+      "confidence": 0.37,
+      "affected_containers": [],
+      "evidence": [
+        "Missing required environment variables: REQUIRED_API_KEY"
+      ],
+      "matched_patterns": {
+        "missing_environment_variables": [
+          "Missing required environment variables: REQUIRED_API_KEY"
+        ]
+      }
+    }
+  ],
+  "recommendations": [
+    "Add missing environment variables: REQUIRED_API_KEY"
+  ],
+  "summary": {
+    "total_containers": 0,
+    "failed_containers": 0,
+    "primary_issue": "configuration_error",
+    "fix_priority": "medium"
+  },
+  "metadata": {
+    "project": "config_error",
+    "compose_file": "C:\\Users\\asus\\OneDrive\\Desktop\\SVV\\examples\\config_error\\docker-compose.yml",
+    "collector_errors": [
+      "Docker client unavailable; cannot inspect container states.",
+      "Docker client unavailable; cannot collect container logs.",
+      "Docker client unavailable; trying CLI metrics fallback.",
+      "CLI metrics fallback failed: [WinError 2] The system cannot find the file specified"
+    ],
+    "sanitized_environment": {
+      "PATH": "C:\\Users\\asus\\AppData\\Local\\Programs\\Microsoft VS Code;C:\\Program Files\\Common Files\\Oracle\\Java\\javapath;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\MinGW\\bin;C:\\Program Files\\Java\\jdk-17\\bin;C:\\Program Files\\MySQL\\MySQL Server 5.5\\bin;C:\\Program Files\\Git\\cmd;C:\\Program Files\\nodejs\\;C:\\Users\\asus\\Downloads\\Scripts\\;C:\\Users\\asus\\Downloads\\;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python314\\Scripts\\;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python314\\;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python313\\Scripts\\;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python313\\;C:\\Users\\asus\\AppData\\Local\\Microsoft\\WindowsApps;C:\\Users\\asus\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python313;C:\\Users\\asus\\AppData\\Local\\Programs\\Python\\Python313\\Scripts;C:\\Users\\asus\\AppData\\Roaming\\npm;C:\\ProgramData\\asus\\GitHubDesktop\\bin;C:\\ProgramData\\ASUS\\GitHubDesktop\\bin;C:\\Users\\asus\\Downloads\\cursor\\resources\\app\\bin;C:\\Program Files\\JetBrains\\IntelliJ IDEA 2025.3.3\\bin"
+    }
+  }
+}

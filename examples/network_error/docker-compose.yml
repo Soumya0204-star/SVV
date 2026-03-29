@@ -1,0 +1,6 @@
+version: '3.8'
+
+services:
+  app:
+    image: curlimages/curl:8.6.0
+    command: ["sh", "-c", "curl http://missing-service:8080"]
